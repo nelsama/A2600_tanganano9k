@@ -10,15 +10,22 @@ Probado en placa.
 2. Copiar los juegos (`.a26` o `.bin`) a una microSD en FAT32, en cualquier carpeta.
 3. Encender: aparece el menú.
 
-| Control | En el menú | En el juego |
+Mando Sega Genesis de 6 botones en un DB9 (SELECT en el pin 41), o joystick Atari.
+
+| Genesis | En el menú | En el juego |
 |---|---|---|
-| Arriba / abajo | elegir | joystick |
-| Izquierda / derecha | cambiar de página | joystick |
-| Fire | abrir | botón |
-| Select (85) | abrir con *paddles* | Game Select |
-| Reset (86) | volver a la carpeta anterior | Game Reset |
+| Cruceta | elegir y cambiar de página | joystick |
+| B | abrir | disparo |
+| C | — | saltar (igual que arriba) |
+| A (o pin 85) | abrir con *paddles* | Game Select |
+| Start (o pin 86) | carpeta anterior | Game Reset |
+| Y / Z (toque) | — | dificultad izquierda / derecha, con aviso en pantalla |
+| X | — | volver al menú |
+| Y + Z (2 s) | salir del core | salir del core |
+| S2 (3) | menú; 2 s: salir del core | igual |
 | S1 (4) | reset | reset |
-| S2 (3) | menú | volver al menú |
+
+Salir del core: la FPGA arranca de nuevo desde la flash interna.
 
 Con *paddles* el joystick mueve el mando y Fire es su botón. El menú, los
 formatos y los límites están en [`docs/SD.md`](docs/SD.md).
@@ -32,11 +39,11 @@ formatos y los límites están en [`docs/SD.md`](docs/SD.md).
 | Joystick abajo | 33 | SD CS | 38 |
 | Joystick izquierda | 34 | SD DAT0 (MISO) | 39 |
 | Joystick derecha | 40 | HDMI | 68-75 |
-| Fire | 29 | LEDs | 10, 11, 13-16 |
+| Fire (B) / C | 29 / 35 | LEDs | 10, 11, 13-16 |
 | Audio izq. / der. | 77 / 76 | S1 / S2 | 4 / 3 |
 
 Las entradas son activas en bajo, con pull-up interno. El segundo joystick no
-tiene pines y las llaves Color/BN y dificultad son fijas (color, B).
+tiene pines y la llave Color/BN es fija (color).
 LEDs: 0 latido, 1 menú, 2 cargando, 3 PAL, 4 mando.
 
 ## Estructura

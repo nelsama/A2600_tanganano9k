@@ -2,7 +2,8 @@
 //   PLL sys : 27 / 8 x 17 = 57.375 MHz, + 90 degrees (PSRAM),
 //             CLKOUTD /2 = 28.6875 MHz (console)
 //   PLL hdmi (in hdmi_phy): 27 x 5 = 135 MHz, CLKDIV /5 = 27 MHz pixel clock
-// S1 = reset, S2 = back to the menu. Pins 85 / 86: Select / Game Reset.
+// Sega Genesis pad (SELECT on pin 41) or Atari stick, see atari_pad.v.
+// S1 = reset, S2 = menu (2 s: leave the core). Pins 85 / 86: Select / Game Reset.
 // LEDs: 0 heartbeat, 1 menu, 2 loading, 3 PAL, 4 any joystick input.
 module atari_top(
   input        clk27,
@@ -10,7 +11,9 @@ module atari_top(
   output [5:0] led_n,
   output       tmds_ck_p, tmds_ck_n,
   output [2:0] tmds_d_p, tmds_d_n,
-  input        joy_up, joy_down, joy_left, joy_right, joy_fire,
+  input        joy_up, joy_down, joy_left, joy_right, joy_fire, joy_c,
+  output       joy_sel,
+  output       reconfig_n,             // low: load the internal flash again
   output       audio_l, audio_r,
   output       sd_sck, sd_cmd, sd_cs,
   input        sd_dat0,
@@ -54,24 +57,35 @@ module atari_top(
     to_menu <= &md;
   end
 
-  // joystick, active low pins; opposite directions together are ignored
-  reg [6:0] j0 = 0, j1 = 0;
+  wire g_up, g_down, g_left, g_right, g_b, g_c, g_a, g_start, g_x, g_y, g_z;
+  genesis_pad u_gen(.clk(clk), .pin_up(joy_up), .pin_down(joy_down), .pin_left(joy_left),
+    .pin_right(joy_right), .pin_6(joy_fire), .pin_9(joy_c), .sel(joy_sel),
+    .up(g_up), .down(g_down), .left(g_left), .right(g_right), .b(g_b), .c(g_c),
+    .a(g_a), .start(g_start), .x(g_x), .y(g_y), .z(g_z));
+  reg [1:0] bs = 0, br = 0;             // board buttons, pins 85 / 86
   always @(posedge clk) begin
-    j0 <= ~{game_select_n, game_reset_n, joy_fire, joy_right, joy_left, joy_down, joy_up};
-    j1 <= j0;
+    bs <= {bs[0], ~game_select_n};
+    br <= {br[0], ~game_reset_n};
   end
-  wire [4:0] joy = {j1[4], j1[3] & ~j1[2], j1[2] & ~j1[3], j1[1] & ~j1[0], j1[0] & ~j1[1]};
+  wire [4:0] joy;
+  wire [1:0] diff;
+  wire       sw_sel, sw_res, osd, pad_menu, leave, menu;
+  atari_pad u_pad(.clk(clk), .menu(menu), .up(g_up), .down(g_down), .left(g_left), .right(g_right),
+    .b(g_b), .c(g_c), .a(g_a), .start(g_start), .x(g_x), .y(g_y), .z(g_z),
+    .board_select(bs[1]), .board_reset(br[1]), .s2(!m2[1]), .joy(joy), .sw_select(sw_sel),
+    .sw_reset(sw_res), .diff(diff), .osd(osd), .to_menu(pad_menu), .leave(leave));
+  assign reconfig_n = leave ? 1'b0 : 1'bz;
 
   wire [4:0]  audio;
-  wire        fb_we, pal, menu, sd_active, vbl, mt, mwe;
+  wire        fb_we, pal, sd_active, vbl, mt, mwe;
   wire [15:0] fb_a;
   wire [7:0]  fb_d, mdo, mq;
   wire [4:0]  hl_row;
   wire [21:0] ma;
   reg  [1:0]  vb = 0;
   always @(posedge clk) vb <= {vb[0], vbl};
-  atari_sys u_sys(.clk(clk), .reset_in(reset), .to_menu(to_menu), .menu(menu), .reset(),
-    .joy0(joy), .joy1(5'd0), .sw_select(j1[6]), .sw_reset(j1[5]), .sw_bw(1'b0), .sw_diff(2'b00),
+  atari_sys u_sys(.clk(clk), .reset_in(reset), .to_menu(to_menu | pad_menu), .menu(menu), .reset(),
+    .joy0(joy), .joy1(5'd0), .sw_select(sw_sel), .sw_reset(sw_res), .sw_bw(1'b0), .sw_diff(diff),
     .audio(audio), .fb_we(fb_we), .fb_a(fb_a), .fb_d(fb_d), .pal(pal), .hl_row(hl_row),
     .vblank_in(vb[1]), .mt(mt), .mwe(mwe), .ma(ma), .md(mdo), .mq(mq), .sd_active(sd_active),
     .sd_sck(sd_sck), .sd_cmd(sd_cmd), .sd_cs(sd_cs), .sd_dat0(sd_dat0),
@@ -104,7 +118,7 @@ module atari_top(
   wire [9:0] h_cnt, v_cnt, q0, q1, q2;
   reg  [15:0] pcm = 0;
   atari_video u_vid(.clk(clk), .we(fb_we), .wa(fb_a), .wd(fb_d), .clk_pix(clk_pix), .menu(menu),
-    .pal(pal), .hl_row(hl_row), .vblank(vbl), .r(r), .g(g), .b(b), .hs(hs), .vs(vs), .de(de),
+    .pal(pal), .hl_row(hl_row), .osd(osd), .diff(diff), .vblank(vbl), .r(r), .g(g), .b(b), .hs(hs), .vs(vs), .de(de),
     .h(h_cnt), .v(v_cnt));
   // HDMI with audio; for DVI (picture only) set FULL to false in hdmi_tx.vhd
   hdmi_tx u_tx(.clk(clk_pix), .h_cnt(h_cnt), .v_cnt(v_cnt), .hs(hs), .vs(vs), .de(de),

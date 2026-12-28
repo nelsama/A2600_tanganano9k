@@ -127,14 +127,20 @@ static u8 depth, sel;
 static u32 dir;
 static u16 page;
 
-static void title(void) { at(27, 0, "ATARI 2600 - TANG NANO 9K"); }
+// Subirla en cada release (releases/README.md y la etiqueta de git).
+#define VERSION "1.0.0"
+
+static void title(void) {
+  at(27, 0, "ATARI 2600 - TANG NANO 9K");
+  at(33, 1, "VERSION " VERSION);
+}
 
 static void fail(void) {
   HLROW = 31;
   cls();
   title();
   at(10, 12, msgs[fat_err]);
-  at(10, 15, "PRESS FIRE");
+  at(10, 15, "PRESS B");
   do { vblank(); readpad(); } while (!(pad_new & 0x10));
 }
 
@@ -150,7 +156,10 @@ static void draw(void) {
   }
   if (page) at(3, 28, "< LEFT");
   if (list_more) at(70, 28, "RIGHT >");
-  at(12, 29, "FIRE: OPEN   SELECT: OPEN WITH PADDLES   RESET: BACK");
+  // ayuda del mando Genesis (src/sd/atari_pad.v)
+  at(8, 25, "GAME:  B FIRE   C JUMP   A SELECT   START RESET   X MENU");
+  at(8, 26, "       Y / Z DIFFICULTY LEFT / RIGHT     Y+Z 2S EXIT CORE");
+  at(8, 29, "MENU:  B OPEN   A OPEN WITH PADDLES   START BACK");
   HLROW = list_len ? sel + 3 : 31;
 }
 

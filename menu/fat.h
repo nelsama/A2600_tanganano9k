@@ -6,7 +6,7 @@ typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32;
 #else
 typedef unsigned char u8; typedef unsigned int u16; typedef unsigned long u32;
 #endif
-#define LIST_N 24
+#define LIST_N 22
 #define NAME_N 63
 enum { E_OK, E_SD, E_READ, E_FAT, E_MAP, E_SIZE };
 // same numbers as src/sd/mapper.v

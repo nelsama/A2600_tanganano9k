@@ -23,6 +23,14 @@ IO_LOC "tmds_d_p[1]" 73,72;
 IO_PORT "tmds_d_p[1]" PULL_MODE=NONE DRIVE=8;
 IO_LOC "tmds_d_p[2]" 75,74;
 IO_PORT "tmds_d_p[2]" PULL_MODE=NONE DRIVE=8;
+// C of a Genesis pad (DB9 pin 9) and SELECT (pin 7)
+IO_LOC "joy_c" 35;
+IO_PORT "joy_c" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "joy_sel" 41;
+IO_PORT "joy_sel" IO_TYPE=LVCMOS33 DRIVE=8;
+// dedicated RECONFIG_N: do not build with use_reconfign_as_gpio
+IO_LOC "reconfig_n" 9;
+IO_PORT "reconfig_n" IO_TYPE=LVCMOS18 PULL_MODE=UP DRIVE=8;
 IO_LOC "joy_up" 30;
 IO_PORT "joy_up" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "joy_down" 33;

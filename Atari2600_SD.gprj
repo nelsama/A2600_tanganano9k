@@ -14,6 +14,8 @@
         <File path="src/hdmi/tmds_encoder_2.vhd" type="file.vhdl" enable="1"/>
         <File path="src/sd/atari_palette.v" type="file.verilog" enable="1"/>
         <File path="src/sd/atari_sys.v" type="file.verilog" enable="1"/>
+        <File path="src/sd/atari_pad.v" type="file.verilog" enable="1"/>
+        <File path="src/sd/genesis_pad.v" type="file.verilog" enable="1"/>
         <File path="src/sd/atari_top.v" type="file.verilog" enable="1"/>
         <File path="src/sd/atari_video.v" type="file.verilog" enable="1"/>
         <File path="src/sd/dpc.v" type="file.verilog" enable="1"/>

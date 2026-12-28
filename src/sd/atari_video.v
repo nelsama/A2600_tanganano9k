@@ -10,6 +10,8 @@ module atari_video(
   input             clk_pix,
   input             menu, pal,
   input      [4:0]  hl_row,
+  input             osd,            // show the difficulty switches
+  input      [1:0]  diff,           // {right, left}, 1 = A
   output reg        vblank,
   output reg [7:0]  r, g, b,
   output reg        hs, vs, de,     // like r, g, b, 2 clk after h and v
@@ -73,9 +75,41 @@ module atari_video(
   // colour of the game from the palette ROM, 1 clk later
   wire [17:0] rgb;
   atari_palette u_pal(.clk(clk_pix), .a({ps[1], gp[6:0]}), .q(rgb));
-  reg vis1, dot1, m1, de1, hs1, vs1, top1;
+  // difficulty notice: "DIF  I:A  D:B", 8 x 8 glyphs doubled, over the game
+  localparam OX = 256, OY = 400;                  // text: 13 x 16 wide, 16 high
+  reg [2:0] os, d0, d1;
+  always @(posedge clk_pix) begin
+    os <= {os[1:0], osd}; d0 <= {d0[1:0], diff[0]}; d1 <= {d1[1:0], diff[1]};
+  end
+  wire [9:0] ox = h - OX, oy = v - OY;
+  wire       box = os[2] && h >= OX - 8 && h < OX + 216 && v >= OY - 8 && v < OY + 24;
+  wire       txt = h >= OX && h < OX + 208 && v >= OY && v < OY + 16;
+  reg  [3:0] gl;                                  // 0 space D I F : A B
+  always @* case (ox[7:4])
+    4'd0, 4'd10: gl = 4'd1;
+    4'd1, 4'd5:  gl = 4'd2;
+    4'd2:        gl = 4'd3;
+    4'd6, 4'd11: gl = 4'd4;
+    4'd7:        gl = d0[2] ? 4'd5 : 4'd6;
+    4'd12:       gl = d1[2] ? 4'd5 : 4'd6;
+    default:     gl = 4'd0;
+  endcase
+  reg [39:0] gb;                                  // 5 x 8, top row first
+  always @* case (gl)
+    4'd1:    gb = {5'h1E, 5'h11, 5'h11, 5'h11, 5'h11, 5'h11, 5'h1E, 5'h00};
+    4'd2:    gb = {5'h0E, 5'h04, 5'h04, 5'h04, 5'h04, 5'h04, 5'h0E, 5'h00};
+    4'd3:    gb = {5'h1F, 5'h10, 5'h10, 5'h1E, 5'h10, 5'h10, 5'h10, 5'h00};
+    4'd4:    gb = {5'h00, 5'h04, 5'h04, 5'h00, 5'h04, 5'h04, 5'h00, 5'h00};
+    4'd5:    gb = {5'h0E, 5'h11, 5'h11, 5'h1F, 5'h11, 5'h11, 5'h11, 5'h00};
+    4'd6:    gb = {5'h1E, 5'h11, 5'h11, 5'h1E, 5'h11, 5'h11, 5'h1E, 5'h00};
+    default: gb = 40'd0;
+  endcase
+  wire [4:0] grow = gb[(3'd7 - oy[3:1]) * 5 +: 5];
+  wire       ink  = txt && ox[3:1] < 3'd5 && grow[3'd4 - ox[3:1]];
+  reg vis1, dot1, m1, de1, hs1, vs1, top1, box1, ink1;
   always @(posedge clk_pix) begin
     vis1 <= vis; dot1 <= dot; m1 <= ms[1];
+    box1 <= box; ink1 <= ink;
     top1 <= v < 10'd32 || v >= 10'd448;
     de1 <= h < 10'd720 && v < 10'd480;
     hs1 <= !(h >= 10'd736 && h < 10'd798);
@@ -84,7 +118,7 @@ module atari_video(
              (v < 10'd495 || (v == 10'd495 && h < 10'd736)));
     {de, hs, vs} <= {de1, hs1, vs1};
     if (m1) {r, g, b} <= !de1 ? 24'd0 : (vis1 && dot1) ? (top1 ? 24'hFFC040 : 24'hE8F0FF) : 24'h101838;
-    else    {r, g, b} <= !vis1 ? 24'd0 :
+    else    {r, g, b} <= !vis1 ? 24'd0 : box1 ? (ink1 ? 24'hFFFFFF : 24'h101838) :
               {rgb[17:12], rgb[17:16], rgb[11:6], rgb[11:10], rgb[5:0], rgb[5:4]};
   end
 endmodule
